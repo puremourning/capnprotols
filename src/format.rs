@@ -253,6 +253,7 @@ fn walk(
       | "concatenated_string"
       | "import_path"
       | "namespace"
+      | "data"
       | "data_string"
       | "block_text"
   ) {
@@ -786,6 +787,22 @@ mod tests {
       out.contains("$listof([one, two])"),
       "annotation list not preserved:\n{out}"
     );
+  }
+
+  // Regression: hex data literals (`0x"aabb"`) parse as a `data` node with separate
+  // `data_hex` / `data_string` children; formatting the leaves independently inserted
+  // a space and produced `0x "aabb"`. The `data` node must be copied atomically.
+  #[test]
+  fn hex_data_literal_preserved() {
+    let src = concat!(
+      "@0xeaf06436acd04fe9;\n",
+      "const a :Data = 0x\"aabb ccdd\";\n",
+      "struct S {\n",
+      "  x @0 :UInt16 = 0xAAAA;\n",
+      "  y @1 :Data = 0x\"00ff\";\n",
+      "}\n",
+    );
+    assert_eq!(fmt(src).as_deref(), Some(src));
   }
 
   // Regression: a const reference prefixed with `.` (absolute scoping — resolve the
